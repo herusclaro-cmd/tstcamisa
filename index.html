@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Lirou Jersey’s</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <h1>Lirou Jersey’s</h1>
+  <p>Frete grátis para todo o Brasil 🇧🇷</p>
+
+  <h2>Produtos</h2>
+
+  <div>
+    <h3>Camisa do Brasil</h3>
+    <p>R$ 6,00</p>
+    <button onclick="addToCart('brasil')">Adicionar</button>
+  </div>
+
+  <hr>
+
+  <div>
+    <h3>Camisa de Portugal</h3>
+    <p>R$ 6,00</p>
+    <button onclick="addToCart('portugal')">Adicionar</button>
+  </div>
+
+  <hr>
+
+  <h2>Carrinho</h2>
+  <div id="cart"></div>
+  <p>Total: R$ <span id="total">0,00</span></p>
+
+  <a href="checkout.html">
+    <button>Ir para checkout</button>
+  </a>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <title>Checkout - Lirou Jersey’s</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<a href="index.html">← Voltar</a>
+<h1>Checkout - Lirou Jersey’s</h1>
+<p>Frete grátis para todo o Brasil 🇧🇷</p>
+
+<h2>Seus dados</h2>
+<input id="name" placeholder="Seu nome"><br><br>
+<input id="email" placeholder="Seu email"><br><br>
+
+<h2>Resumo</h2>
+<div id="summary"></div>
+
+<button id="btnPix">Gerar PIX</button>
+
+<div id="payBox" style="margin-top:20px; display:none;">
+  <h2>Pagamento</h2>
+  <p><b>Status:</b> <span id="status">PENDING</span></p>
+
+  <div id="qrWrap" style="display:none;">
+    <img id="qrImg" style="max-width:260px; width:100%; border:1px solid #eee; border-radius:12px;">
+  </div>
+
+  <h3>PIX Copia e Cola</h3>
+  <pre id="pixCode"></pre>
+  <button id="btnCopy">Copiar</button>
+
+  <p id="tx"></p>
+</div>
+
+<script>
+const PRODUCTS = {
+  brasil: { name: "Camisa do Brasil", price: 6 },
+  portugal: { name: "Camisa de Portugal", price: 6 }
+};
+
+function getCart() {
+  return JSON.parse(localStorage.getItem("cart") || "[]");
+}
+
+function renderSummary(){
+  const cart = getCart();
+  const div = document.getElementById("summary");
+  div.innerHTML = "";
+  let total = 0;
+
+  cart.forEach(item => {
+    const p = PRODUCTS[item.id];
+    const sub = p.price * item.qty;
+    total += sub;
+    div.innerHTML += `<p>${p.name} x${item.qty} = R$ ${sub.toFixed(2)}</p>`;
+  });
+
+  div.innerHTML += `<hr><p><b>Total:</b> R$ ${total.toFixed(2)}</p>`;
+}
+
+renderSummary();
+
+let poll = null;
+
+document.getElementById("btnPix").onclick = async () => {
+  const cart = getCart();
+  if(!cart.length) return alert("Carrinho vazio!");
+
+  const items = cart.map(i => ({ productId: i.id, qty: i.qty }));
+  const customer = {
+    name: document.getElementById("name").value.trim(),
+    email: document.getElementById("email").value.trim()
+  };
+
+  const r = await fetch("/.netlify/functions/create_pix", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ items, customer })
+  });
+
+  const data = await r.json();
+  if(!r.ok) return alert("Erro: " + (data.error || "Falha ao gerar PIX"));
+
+  document.getElementById("payBox").style.display = "block";
+  document.getElementById("status").innerText = data.status || "PENDING";
+  document.getElementById("pixCode").innerText = data.qrCodeText || "";
+  document.getElementById("tx").innerText = "ID da transação: " + data.id;
+
+  if(data.qrCodeBase64){
+    document.getElementById("qrWrap").style.display = "block";
+    document.getElementById("qrImg").src = "data:image/png;base64," + data.qrCodeBase64;
+  }
+
+  // polling do status
+  if(poll) clearInterval(poll);
+  poll = setInterval(async () => {
+    const sr = await fetch(`/.netlify/functions/pix_status?id=${encodeURIComponent(data.id)}`);
+    const sd = await sr.json();
+    if(sr.ok && sd.status){
+      document.getElementById("status").innerText = sd.status;
+      if(sd.status === "COMPLETED"){
+        clearInterval(poll);
+        alert("Pagamento confirmado!");
+        localStorage.removeItem("cart");
+      }
+    }
+  }, 5000);
+};
+
+document.getElementById("btnCopy").onclick = async () => {
+  const txt = document.getElementById("pixCode").innerText;
+  if(!txt) return;
+  await navigator.clipboard.writeText(txt);
+  alert("PIX copiado!");
+};
+</script>
+
+</body>
+</html>
